@@ -53,7 +53,7 @@ function MainApp() {
   const [description, setDescription] = useKV<string>('eve-music-description', '')
   const [lyricsTheme, setLyricsTheme] = useKV<string>('eve-music-lyrics-theme', '')
   const [customLyrics, setCustomLyrics] = useKV<string>('eve-music-custom-lyrics', '')
-  const [voiceType, setVoiceType] = useKV<VoiceType>('eve-music-voice', 'instrumental')
+  const [voiceType, setVoiceType] = useKV<VoiceType>('eve-music-voice', 'female')
   const [vocalStyle, setVocalStyle] = useKV<VocalStyle>('eve-music-vocal-style', 'none')
   const [weirdness, setWeirdness] = useKV<number>('eve-music-weirdness', 50)
   const [style, setStyle] = useKV<number>('eve-music-style', 50)
@@ -83,7 +83,7 @@ function MainApp() {
     description: description ?? '',
     lyricsTheme: lyricsTheme ?? '',
     customLyrics: customLyrics ?? '',
-    voiceType: voiceType ?? 'instrumental',
+    voiceType: voiceType ?? 'female',
     vocalStyle: vocalStyle ?? 'none',
     weirdness: weirdness ?? 50,
     style: style ?? 50,
@@ -425,7 +425,7 @@ function MainApp() {
 
               <div className="space-y-3">
                 <label className="text-sm font-medium block">Voice Type</label>
-                <VoiceSelector value={voiceType ?? 'instrumental'} onChange={setVoiceType} />
+                <VoiceSelector value={voiceType ?? 'female'} onChange={setVoiceType} />
               </div>
 
               {voiceType !== 'instrumental' && (
