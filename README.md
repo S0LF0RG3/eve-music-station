@@ -28,7 +28,7 @@ A dual-mode agentic music generation application that creates Suno prompts and g
 
 ## 🚀 Quick Start
 
-Visit [Eve Music Station](https://eve-music-station--jeffgreen311.github.app/)
+Runs on Cloudflare Pages. See [CLOUDFLARE_DEPLOY.md](CLOUDFLARE_DEPLOY.md) for setup (the old GitHub Spark URL is retired)
 
 1. Select 1-4 genres
 2. Write a creative description

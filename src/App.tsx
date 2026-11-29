@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useKV } from '@github/spark/hooks'
+import { useKV } from './hooks/useKV'
 import { MusicConfig, GenerationMode, VoiceType, VocalStyle, GenerationResult, AVAILABLE_GENRES } from './lib/types'
 import { MusicGenerator } from './lib/musicGenerator'
 import { AlgorithmicResonance } from './lib/algorithms'
@@ -197,7 +197,7 @@ function MainApp() {
         toast.error(generationResult.error || 'Generation failed')
       }
     } catch (error) {
-      toast.error('An error occurred during generation')
+      toast.error(`Generation failed: ${error instanceof Error ? error.message : 'unknown error'}`)
       console.error(error)
     } finally {
       setIsGenerating(false)
@@ -218,7 +218,7 @@ function MainApp() {
       setDescription(enhanced)
       toast.success('Description enhanced!')
     } catch (error) {
-      toast.error('Failed to enhance description')
+      toast.error(`Failed to enhance description: ${error instanceof Error ? error.message : 'unknown error'}`)
     } finally {
       setIsEnhancingDescription(false)
     }
@@ -241,7 +241,7 @@ function MainApp() {
       setCustomLyrics(enhanced)
       toast.success('Lyrics enhanced!')
     } catch (error) {
-      toast.error('Failed to enhance lyrics')
+      toast.error(`Failed to enhance lyrics: ${error instanceof Error ? error.message : 'unknown error'}`)
     } finally {
       setIsEnhancingLyrics(false)
     }

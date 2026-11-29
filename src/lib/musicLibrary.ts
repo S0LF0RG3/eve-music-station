@@ -1,5 +1,5 @@
-/// <reference types="../vite-end.d.ts" />
 import { GenerationResult, MusicConfig } from './types'
+import { kv } from './kv'
 
 export interface LibraryTrack {
   id: string
@@ -8,31 +8,59 @@ export interface LibraryTrack {
   result: GenerationResult
   title: string
   audioBlobBase64?: string
+  /** KV key holding this track's audio. Audio is stored per track because one KV value is capped at 25 MB. */
+  audioKey?: string
 }
 
 const LIBRARY_KEY = 'eve-music-library'
+const audioKeyFor = (trackId: string) => `eve-audio-${trackId}`
 
 export class MusicLibrary {
+  private static async loadIndex(): Promise<LibraryTrack[]> {
+    return (await kv.get<LibraryTrack[]>(LIBRARY_KEY)) || []
+  }
+
+  private static async saveIndex(tracks: LibraryTrack[]): Promise<void> {
+    await kv.set(LIBRARY_KEY, tracks.map(t => this.dehydrateTrack(t)))
+  }
+
   static async getAll(): Promise<LibraryTrack[]> {
     try {
-      const data = await window.spark.kv.get<LibraryTrack[]>(LIBRARY_KEY)
-      const tracks = data || []
-      return tracks.map(t => this.hydrateTrack(t))
-    } catch {
+      const tracks = await this.loadIndex()
+      const withAudio = await Promise.all(
+        tracks.map(async t => {
+          if (t.audioKey && !t.audioBlobBase64) {
+            try {
+              const audio = await kv.get<string>(t.audioKey)
+              if (audio) return { ...t, audioBlobBase64: audio }
+            } catch (error) {
+              console.error('Error loading track audio:', error)
+            }
+          }
+          return t
+        })
+      )
+      return withAudio.map(t => this.hydrateTrack(t))
+    } catch (error) {
+      console.error('Error loading library:', error)
       return []
     }
   }
 
   static async add(config: MusicConfig, result: GenerationResult): Promise<string> {
-    const library = await this.getAll()
-    
+    const library = await this.loadIndex()
+
     let audioBlobBase64: string | undefined = undefined
-    
     if (result.audioUrl && result.audioUrl.startsWith('blob:')) {
       audioBlobBase64 = await this.blobUrlToBase64(result.audioUrl)
     }
 
-    const trackId = `track-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+    const trackId = `track-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`
+    let audioKey: string | undefined = undefined
+    if (audioBlobBase64) {
+      audioKey = audioKeyFor(trackId)
+      await kv.set(audioKey, audioBlobBase64)
+    }
 
     const track: LibraryTrack = {
       id: trackId,
@@ -40,26 +68,25 @@ export class MusicLibrary {
       timestamp: Date.now(),
       result,
       title: this.generateTitle(config),
-      audioBlobBase64
+      audioKey,
     }
 
     library.unshift(track)
-    
-    const dehydratedLibrary = library.map(t => this.dehydrateTrack(t))
-    await window.spark.kv.set(LIBRARY_KEY, dehydratedLibrary)
-    
+    await this.saveIndex(library)
     return trackId
   }
 
   static async remove(trackId: string): Promise<void> {
-    const library = await this.getAll()
-    const filtered = library.filter(track => track.id !== trackId)
-    const dehydratedLibrary = filtered.map(t => this.dehydrateTrack(t))
-    await window.spark.kv.set(LIBRARY_KEY, dehydratedLibrary)
+    const library = await this.loadIndex()
+    const track = library.find(t => t.id === trackId)
+    await this.saveIndex(library.filter(t => t.id !== trackId))
+    if (track?.audioKey) await kv.delete(track.audioKey)
   }
 
   static async clear(): Promise<void> {
-    await window.spark.kv.delete(LIBRARY_KEY)
+    const library = await this.loadIndex()
+    await Promise.all(library.filter(t => t.audioKey).map(t => kv.delete(t.audioKey!)))
+    await kv.delete(LIBRARY_KEY)
   }
 
   static async getById(trackId: string): Promise<LibraryTrack | null> {
@@ -94,6 +121,8 @@ export class MusicLibrary {
 
   private static dehydrateTrack(track: LibraryTrack): LibraryTrack {
     const dehydrated = { ...track }
+    // Audio saved under its own key is not repeated in the index.
+    if (dehydrated.audioKey) delete dehydrated.audioBlobBase64
     
     if (dehydrated.result.audioUrl && dehydrated.result.audioUrl.startsWith('blob:')) {
       const resultCopy = { ...dehydrated.result }
