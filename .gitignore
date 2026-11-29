@@ -32,3 +32,11 @@ pids
 .devcontainer/
 
 .spark-workbench-id
+
+# Secrets
+.env
+.env.*
+!.env.example
+__pycache__/
+.dev.vars
+.wrangler/

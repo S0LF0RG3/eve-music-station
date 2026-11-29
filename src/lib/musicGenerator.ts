@@ -552,7 +552,8 @@ Make it more vivid, add sensory details, suggest mood and energy. Keep it under 
       const enhanced = await callLLM(promptForLLM, 'gpt-4o-mini')
       return enhanced.trim()
     } catch (error) {
-      return description
+      console.error('Description enhancement failed:', error)
+      throw error
     }
   }
 
@@ -579,7 +580,8 @@ Return ONLY the complete formatted lyrics with meta-tags.`
       const enhanced = await callLLM(promptForLLM, 'gpt-4o')
       return enhanced.trim()
     } catch (error) {
-      return lyrics
+      console.error('Lyrics enhancement failed:', error)
+      throw error
     }
   }
 
