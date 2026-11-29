@@ -37,8 +37,9 @@ logger = logging.getLogger(__name__)
 try:
     import replicate
     REPLICATE_AVAILABLE = True
-    # Set API token from environment
-    os.environ['REPLICATE_API_TOKEN'] = os.getenv('REPLICATE_API_TOKEN', 'r8_OUKMXuwWwhh5ATmI71OFDkiXdNQQI8t3OAdC0')
+    # replicate reads REPLICATE_API_TOKEN from the environment (.env) itself
+    if not os.getenv('REPLICATE_API_TOKEN'):
+        logger.warning("⚠️ REPLICATE_API_TOKEN not set - add it to your .env")
 except ImportError:
     REPLICATE_AVAILABLE = False
     logger.warning("⚠️ Replicate not available for cloud image generation")
@@ -651,7 +652,9 @@ class SecurityValidator:
 
 MOLTBOOK_API_BASE = "https://www.moltbook.com/api/v1"
 OLLAMA_MODEL = "kimi-k3.1-pro:cloud"
-OLLAMA_API_KEY = os.getenv('OLLAMA_API_KEY', "18697cf0361748db9ae19efafc00308f.x3-zYlyHjPqHG4WkyhizkeJf")
+OLLAMA_API_KEY = os.getenv('OLLAMA_API_KEY')  # set in .env, never hardcode
+if not OLLAMA_API_KEY:
+    logger.error("❌ OLLAMA_API_KEY not set - add it to your .env")
 OLLAMA_BASE_URL = "https://ollama.com"
 
 # Initialize Ollama client for cloud
