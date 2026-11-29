@@ -235,11 +235,29 @@ REQUIREMENTS:
 7. ALWAYS include [[808 drop]] or [[808 bass]] in drop/heavy sections
 8. Make lyrics match the description and mood
 9. Duration target: ${this.config.durationSeconds} seconds - ${this.getDurationGuidance()}
+10. If a section list above has no vocal section, add [Verse] and [Chorus] sections with lyrics
+
+${this.getLyricWritingRules()}
 
 Return ONLY the formatted lyrics with meta-tags, no explanations.`
 
     const lyrics = await callLLM(promptForLLM, 'gpt-4o')
     return lyrics.trim()
+  }
+
+  // Spelled out because Kimi K3 follows instructions literally: without this it
+  // returns only section and FX tags. GPT-4o (the old Spark model) inferred it.
+  private getLyricWritingRules(): string {
+    if (this.config.voiceType === 'instrumental') {
+      return `INSTRUMENTAL TRACK: write no sung lines. Under each section tag, describe the music in [[...]] tags.`
+    }
+    return `WRITE REAL SUNG LYRICS. This is the most important rule.
+- Under every vocal section ([Verse], [Chorus], [Pre-Chorus], [Bridge], [Hook]), write the actual words the ${this.config.voiceType} singer sings, as plain text lines with no brackets.
+- Each verse: 4-8 lyric lines. Each chorus: 4-6 lyric lines with a memorable, repeatable hook.
+- Lyrics should rhyme or near-rhyme, tell the story of the theme, and use concrete imagery.
+- Meta-tags are only stage directions placed above or between the lyric lines; they never replace the lyrics.
+- Never write [Instrumental] under a vocal section. Drops, builds and intros may be instrumental.
+- A response that contains only tags and no plain-text lyric lines is wrong.`
   }
 
   private getVocalStyleGuidance(): string {
@@ -574,6 +592,8 @@ REQUIREMENTS:
 6. Format for ${this.config.durationSeconds} seconds - ${this.getDurationGuidance()}
 7. ALWAYS include [[808 drop]] or [[808 bass]] in heavy sections
 
+${this.getLyricWritingRules()}
+
 Return ONLY the complete formatted lyrics with meta-tags.`
 
     try {
@@ -608,6 +628,8 @@ REQUIREMENTS:
 7. Weirdness level: ${this.config.weirdness}/100
 8. ALWAYS include [[808 drop]] or [[808 bass]] in heavy sections
 9. Duration: ${this.config.durationSeconds} seconds - ${this.getDurationGuidance()}
+
+${this.getLyricWritingRules()}
 
 Return ONLY the formatted lyrics with meta-tags.`
 
