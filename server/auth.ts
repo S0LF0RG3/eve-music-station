@@ -4,6 +4,9 @@
 
 export interface AuthEnv {
   APP_PASSCODE?: string
+  // Local development only: set DISABLE_PASSCODE=true in .dev.vars to skip the check.
+  // Never set this on the deployed site.
+  DISABLE_PASSCODE?: string
 }
 
 function safeEqual(a: string, b: string): boolean {
@@ -22,6 +25,7 @@ export function json(body: unknown, status = 200): Response {
 
 /** Returns an error Response if the request is not authorized, otherwise null. */
 export function requirePasscode(request: Request, env: AuthEnv): Response | null {
+  if (env.DISABLE_PASSCODE === 'true') return null
   if (!env.APP_PASSCODE) {
     return json({ error: 'APP_PASSCODE is not configured on the server' }, 500)
   }
